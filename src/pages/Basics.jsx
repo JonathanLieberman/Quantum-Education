@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { BlockMath } from '../components/Math'
 
 const TABS = ['Qubits', 'Superposition', 'Entanglement', 'Interference', 'Gates', 'Measurement']
 
@@ -13,13 +14,13 @@ function QubitsTab() {
         unit in quantum computing, but it can exist as a superposition of both states simultaneously.
       </p>
       <p>The state of a qubit is written using Dirac (bra-ket) notation:</p>
-      <div className="math-block">|ψ⟩ = α|0⟩ + β|1⟩</div>
+      <BlockMath math="|\psi\rangle=\alpha|0\rangle+\beta|1\rangle" />
       <p>
         Here α and β are complex numbers called <strong>probability amplitudes</strong>.
         The probabilities of measuring 0 or 1 are |α|² and |β|² respectively, and they
         must sum to 1:
       </p>
-      <div className="math-block">|α|² + |β|² = 1  &nbsp;(normalization)</div>
+      <BlockMath math="|\alpha|^2+|\beta|^2=1\quad\text{(normalization)}" />
 
       <h3>Physical Realizations</h3>
       <p>Qubits can be built many ways, each with different trade-offs:</p>
@@ -36,7 +37,7 @@ function QubitsTab() {
         Because |α|² + |β|² = 1, the qubit state can be parameterized by two angles
         θ and φ on the surface of a unit sphere called the <strong>Bloch sphere</strong>:
       </p>
-      <div className="math-block">|ψ⟩ = cos(θ/2)|0⟩ + e^(iφ) sin(θ/2)|1⟩</div>
+      <BlockMath math="|\psi\rangle=\cos\tfrac{\theta}{2}|0\rangle+e^{i\varphi}\sin\tfrac{\theta}{2}|1\rangle" />
       <p>
         The north pole represents |0⟩ (θ = 0), the south pole represents |1⟩ (θ = π),
         and points on the equator are equal superpositions. Quantum gates correspond to
@@ -66,7 +67,7 @@ function SuperpositionTab() {
         The most common superposition is the <strong>plus state</strong> |+⟩, an
         equal superposition of |0⟩ and |1⟩:
       </p>
-      <div className="math-block">|+⟩ = (1/√2)|0⟩ + (1/√2)|1⟩</div>
+      <BlockMath math="|{+}\rangle=\tfrac{1}{\sqrt{2}}|0\rangle+\tfrac{1}{\sqrt{2}}|1\rangle" />
       <p>
         When measured, this gives 0 or 1 with equal probability — like a fair coin flip.
         The Hadamard gate H creates this state from |0⟩.
@@ -77,9 +78,7 @@ function SuperpositionTab() {
         Superposition enables quantum parallelism. A register of n qubits can represent
         2ⁿ states simultaneously. With just 3 qubits you can hold 8 values at once:
       </p>
-      <div className="math-block">
-        |ψ⟩ = (1/√8)(|000⟩ + |001⟩ + |010⟩ + |011⟩ + |100⟩ + |101⟩ + |110⟩ + |111⟩)
-      </div>
+      <BlockMath math="|\psi\rangle=\tfrac{1}{\sqrt{8}}\bigl(|000\rangle+|001\rangle+\cdots+|111\rangle\bigr)" />
       <p>
         With 300 qubits in uniform superposition, you simultaneously represent more
         states than there are atoms in the observable universe. Quantum algorithms
@@ -121,10 +120,10 @@ function EntanglementTab() {
 
       <h3>Bell States</h3>
       <p>The four <strong>Bell states</strong> are the maximally entangled two-qubit states:</p>
-      <div className="math-block">|Φ⁺⟩ = (1/√2)(|00⟩ + |11⟩)</div>
-      <div className="math-block">|Φ⁻⟩ = (1/√2)(|00⟩ − |11⟩)</div>
-      <div className="math-block">|Ψ⁺⟩ = (1/√2)(|01⟩ + |10⟩)</div>
-      <div className="math-block">|Ψ⁻⟩ = (1/√2)(|01⟩ − |10⟩)</div>
+      <BlockMath math="|\Phi^+\rangle=\tfrac{1}{\sqrt{2}}(|00\rangle+|11\rangle)" />
+      <BlockMath math="|\Phi^-\rangle=\tfrac{1}{\sqrt{2}}(|00\rangle-|11\rangle)" />
+      <BlockMath math="|\Psi^+\rangle=\tfrac{1}{\sqrt{2}}(|01\rangle+|10\rangle)" />
+      <BlockMath math="|\Psi^-\rangle=\tfrac{1}{\sqrt{2}}(|01\rangle-|10\rangle)" />
       <p>
         In |Φ⁺⟩: if you measure the first qubit and get 0, the second is guaranteed 0.
         If you get 1, the second is also 1 — with perfect correlation.
@@ -174,7 +173,7 @@ function InterferenceTab() {
         Deutsch's algorithm decides whether f:{'{0,1}'}→{'{0,1}'} is constant or
         balanced in a single query — classically you need 2. The circuit:
       </p>
-      <div className="math-block">|0⟩|1⟩ → H⊗H → Uf → H⊗I → measure</div>
+      <BlockMath math="|0\rangle|1\rangle\;\xrightarrow{H\otimes H}\;U_f\;\xrightarrow{H\otimes I}\;\text{measure}" />
       <p>
         If f is constant, the final state interferes constructively into |0⟩. If
         balanced, destructive interference gives |1⟩. One query determines the answer.
@@ -198,14 +197,14 @@ function InterferenceTab() {
 }
 
 const gates = [
-  { name: 'X (NOT)', matrix: '[[0, 1], [1, 0]]', desc: 'Bit flip gate. Rotates the Bloch vector by π around the X axis.', effect: '|0⟩→|1⟩, |1⟩→|0⟩' },
-  { name: 'Y', matrix: '[[0, −i], [i, 0]]', desc: 'Rotates the Bloch vector by π around the Y axis. Combines bit flip and phase flip.', effect: '|0⟩→i|1⟩, |1⟩→−i|0⟩' },
-  { name: 'Z (Phase)', matrix: '[[1, 0], [0, −1]]', desc: 'Phase flip gate. Leaves |0⟩ unchanged, flips the sign of |1⟩. Rotation by π around Z.', effect: '|0⟩→|0⟩, |1⟩→−|1⟩' },
-  { name: 'H (Hadamard)', matrix: '(1/√2)[[1, 1], [1, −1]]', desc: 'Creates equal superposition from |0⟩. The most-used gate in quantum algorithms.', effect: '|0⟩→|+⟩, |1⟩→|−⟩' },
-  { name: 'S (Phase)', matrix: '[[1, 0], [0, i]]', desc: 'Applies a π/2 phase rotation to |1⟩. S = √Z. Used frequently with the T gate.', effect: '|0⟩→|0⟩, |1⟩→i|1⟩' },
-  { name: 'T', matrix: '[[1, 0], [0, e^(iπ/4)]]', desc: 'Applies a π/4 phase rotation. T = √S = Z^(1/4). Used in Shor\'s and many other algorithms.', effect: '|0⟩→|0⟩, |1⟩→e^(iπ/4)|1⟩' },
-  { name: 'CNOT', matrix: '2-qubit gate', desc: 'Controlled-NOT: flips the target qubit when the control qubit is |1⟩. Fundamental for creating entanglement.', effect: '|00⟩→|00⟩, |10⟩→|11⟩, |11⟩→|10⟩' },
-  { name: 'Toffoli (CCX)', matrix: '3-qubit gate', desc: 'Flips the target when both controls are |1⟩. Universal for classical reversible computation.', effect: '|110⟩→|111⟩, |111⟩→|110⟩' },
+  { name: 'X (NOT)', matrix: String.raw`\begin{pmatrix}0&1\\1&0\end{pmatrix}`, desc: 'Bit flip gate. Rotates the Bloch vector by π around the X axis.', effect: '|0⟩→|1⟩, |1⟩→|0⟩' },
+  { name: 'Y', matrix: String.raw`\begin{pmatrix}0&-i\\i&0\end{pmatrix}`, desc: 'Rotates the Bloch vector by π around the Y axis. Combines bit flip and phase flip.', effect: '|0⟩→i|1⟩, |1⟩→−i|0⟩' },
+  { name: 'Z (Phase)', matrix: String.raw`\begin{pmatrix}1&0\\0&-1\end{pmatrix}`, desc: 'Phase flip gate. Leaves |0⟩ unchanged, flips the sign of |1⟩. Rotation by π around Z.', effect: '|0⟩→|0⟩, |1⟩→−|1⟩' },
+  { name: 'H (Hadamard)', matrix: String.raw`\dfrac{1}{\sqrt{2}}\begin{pmatrix}1&1\\1&-1\end{pmatrix}`, desc: 'Creates equal superposition from |0⟩. The most-used gate in quantum algorithms.', effect: '|0⟩→|+⟩, |1⟩→|−⟩' },
+  { name: 'S (Phase)', matrix: String.raw`\begin{pmatrix}1&0\\0&i\end{pmatrix}`, desc: 'Applies a π/2 phase rotation to |1⟩. S = √Z. Used frequently with the T gate.', effect: '|0⟩→|0⟩, |1⟩→i|1⟩' },
+  { name: 'T', matrix: String.raw`\begin{pmatrix}1&0\\0&e^{i\pi/4}\end{pmatrix}`, desc: "Applies a π/4 phase rotation. T = √S = Z^(1/4). Used in Shor's and many other algorithms.", effect: '|0⟩→|0⟩, |1⟩→e^(iπ/4)|1⟩' },
+  { name: 'CNOT', matrix: String.raw`\text{2-qubit gate}`, desc: 'Controlled-NOT: flips the target qubit when the control qubit is |1⟩. Fundamental for creating entanglement.', effect: '|00⟩→|00⟩, |10⟩→|11⟩, |11⟩→|10⟩' },
+  { name: 'Toffoli (CCX)', matrix: String.raw`\text{3-qubit gate}`, desc: 'Flips the target when both controls are |1⟩. Universal for classical reversible computation.', effect: '|110⟩→|111⟩, |111⟩→|110⟩' },
 ]
 
 function GatesTab() {
@@ -241,8 +240,10 @@ function GatesTab() {
             {g.name}
           </h3>
           <p className="text-muted text-sm" style={{ marginBottom: '1rem' }}>{g.desc}</p>
-          <div className="math-block" style={{ marginBottom: '0.75rem' }}>Matrix: {g.matrix}</div>
-          <div className="math-block">Action: {g.effect}</div>
+          <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)', marginBottom: 2 }}>Matrix</div>
+          <BlockMath math={g.matrix} />
+          <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)', marginTop: '0.5rem', marginBottom: 2 }}>Action</div>
+          <div className="math-block" style={{ fontFamily: 'var(--font-mono)', fontSize: '0.85rem', color: 'var(--primary)' }}>{g.effect}</div>
         </div>
       </div>
 
@@ -273,7 +274,7 @@ function MeasurementTab() {
         The probability of any measurement outcome is the squared magnitude of the
         corresponding amplitude — the <strong>Born rule</strong>:
       </p>
-      <div className="math-block">P(outcome x) = |⟨x|ψ⟩|²</div>
+      <BlockMath math="P(\text{outcome}\;x) = |\langle x|\psi\rangle|^2" />
 
       <h3>Measurement Bases</h3>
       <p>Measurement need not be in the computational (Z) basis:</p>

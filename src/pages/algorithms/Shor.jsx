@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import QuantumCircuit from '../../components/QuantumCircuit'
+import { BlockMath, InlineMath } from '../../components/Math'
 
 // ── Math helpers ──────────────────────────────────────────────────────────────
 function gcd(a, b) { while (b) { [a, b] = [b, a % b] } return a }
@@ -48,7 +49,9 @@ function StateTimeline({ stages }) {
             <div style={i === stages.length - 1 ? TL_ROW_FINAL : TL_ROW}>
               <span style={TL_LABEL}>{s.stage}</span>
               <div>
-                <code style={TL_STATE}>{s.state}</code>
+                <span style={{ ...TL_STATE, fontFamily: 'inherit' }}>
+                  {typeof s.state === 'string' ? <InlineMath math={s.state} /> : s.state}
+                </span>
                 {s.note && <div style={TL_NOTE}>{s.note}</div>}
               </div>
             </div>
@@ -106,7 +109,7 @@ function Step0() {
         Given a large integer N, find its prime factors. For example, 15 = 3 × 5.
         This seems simple for small numbers, but becomes extremely hard as N grows.
       </p>
-      <div className="math-block">N = p × q, where p and q are prime</div>
+      <BlockMath math="N = p\times q,\;\text{where }p\text{ and }q\text{ are prime}" />
       <p>
         The security of <strong>RSA encryption</strong> (used to secure most internet
         traffic) relies entirely on this hardness. A 2048-bit RSA key requires
@@ -119,18 +122,18 @@ function Step0() {
       <p>
         The best known classical algorithm — the General Number Field Sieve — runs in:
       </p>
-      <div className="math-block">O(exp( c·(log N)^(1/3) · (log log N)^(2/3) ))</div>
+      <BlockMath math="O\!\left(\exp\!\left(c\cdot(\log N)^{1/3}\cdot(\log\!\log N)^{2/3}\right)\right)" />
       <p>
         For a 2048-bit number this would take longer than the age of the universe on
         any classical computer. <strong>Shor's algorithm</strong> (1994) does it in
         polynomial time on a quantum computer.
       </p>
 
-      <div className="math-block">Quantum: O((log N)² · (log log N) · (log log log N))</div>
+      <BlockMath math="\text{Quantum: }O\!\left((\log N)^2\cdot(\log\!\log N)\cdot(\log\!\log\!\log N)\right)" />
 
       <StateTimeline stages={[
-        { stage: '① System start', state: '|ψ⟩ = |0⟩^⊗n ⊗ |0⟩^⊗m', op: 'classical preprocessing', note: 'n-qubit top register (input) + m-qubit bottom register (output), both in ground state' },
-        { stage: '② Goal', state: 'extract p, q  such that  N = p × q', note: 'achieved by finding the period r of f(x) = aˣ mod N, then using gcd' },
+        { stage: '① System start', state: String.raw`|\psi\rangle=|0\rangle^{\otimes n}\otimes|0\rangle^{\otimes m}`, op: 'classical preprocessing', note: 'n-qubit top register (input) + m-qubit bottom register (output), both in ground state' },
+        { stage: '② Goal', state: String.raw`\text{extract }p,q\text{ such that }N=p\times q`, note: 'achieved by finding the period r of f(x) = aˣ mod N, then using gcd' },
       ]} />
     </div>
   )
@@ -268,8 +271,8 @@ function Step1({ N, setN, a, setA, gcResult }) {
       </div>
 
       <StateTimeline stages={[
-        { stage: '① Quantum state', state: '|0000⟩_top ⊗ |0000⟩_bot', op: 'H^⊗4 on top register', note: 'both registers initialized to |0⟩ before the circuit runs' },
-        { stage: '② Next step', state: '(1/4) Σ_{x=0}^{15} |x⟩ ⊗ |0000⟩', note: 'Hadamards create uniform superposition of all 16 inputs; bottom still |0⟩' },
+        { stage: '① Quantum state', state: String.raw`|0000\rangle_{\text{top}}\otimes|0000\rangle_{\text{bot}}`, op: 'H^⊗4 on top register', note: 'both registers initialized to |0⟩ before the circuit runs' },
+        { stage: '② Next step', state: String.raw`\tfrac{1}{4}\sum_{x=0}^{15}|x\rangle\otimes|0000\rangle`, note: 'Hadamards create uniform superposition of all 16 inputs; bottom still |0⟩' },
       ]} />
     </div>
   )
@@ -285,7 +288,7 @@ function Step2({ a, N }) {
       <p>
         We need to find the smallest r such that:
       </p>
-      <div className="math-block">a^r ≡ 1 (mod N)</div>
+      <BlockMath math="a^r\equiv 1\pmod{N}" />
       <p>
         The quantum computer finds r in O((log N)²) operations, while classically this
         takes O(√N) or worse. Below is the sequence a^x mod N — the period is the first
@@ -324,10 +327,10 @@ function Step2({ a, N }) {
       )}
 
       <StateTimeline stages={[
-        { stage: '① Initial', state: '|0000⟩ ⊗ |0000⟩', op: 'H^⊗4 on top register' , note: 'both registers in ground state' },
-        { stage: '② After H^⊗4', state: '(1/4) Σ_{x=0}^{15} |x⟩ ⊗ |0000⟩', op: 'Uₐ (modular exponentiation)', note: 'uniform superposition of all 16 inputs; bottom untouched' },
-        { stage: '③ After Uₐ', state: '(1/4) Σ_{x=0}^{15} |x⟩ ⊗ |aˣ mod N⟩', op: 'measure bottom register', note: 'entangled: each basis state |x⟩ is paired with f(x) = aˣ mod N' },
-        { stage: '④ After measure', state: '(1/√r) Σ_{k=0}^{r-1} |kr + j₀⟩', note: 'bottom collapsed to |f(j₀)⟩; top holds periodic superposition with period r' },
+        { stage: '① Initial', state: String.raw`|0000\rangle\otimes|0000\rangle`, op: 'H^⊗4 on top register', note: 'both registers in ground state' },
+        { stage: '② After H^⊗4', state: String.raw`\tfrac{1}{4}\sum_{x=0}^{15}|x\rangle\otimes|0000\rangle`, op: 'Uₐ (modular exponentiation)', note: 'uniform superposition of all 16 inputs; bottom untouched' },
+        { stage: '③ After Uₐ', state: String.raw`\tfrac{1}{4}\sum_x|x\rangle\otimes|a^x\bmod N\rangle`, op: 'measure bottom register', note: 'entangled: each basis state |x⟩ is paired with f(x) = aˣ mod N' },
+        { stage: '④ After measure', state: String.raw`\tfrac{1}{\sqrt{r}}\sum_{k=0}^{r-1}|kr+j_0\rangle`, note: 'bottom collapsed to |f(j₀)⟩; top holds periodic superposition with period r' },
       ]} />
     </div>
   )
@@ -375,7 +378,7 @@ function Step3() {
         The Quantum Fourier Transform (QFT) is the quantum analogue of the discrete
         Fourier transform. It maps computational basis states to frequency-domain states:
       </p>
-      <div className="math-block">QFT|j⟩ = (1/√N) Σ_k e^(2πijk/N) |k⟩</div>
+      <BlockMath math="\text{QFT}|j\rangle=\dfrac{1}{\sqrt{N}}\sum_k e^{2\pi ijk/N}|k\rangle" />
       <p>
         In Shor's algorithm, the <em>inverse</em> QFT (QFT†) is applied to the top
         register after modular exponentiation. It transforms the periodic amplitude
@@ -538,7 +541,7 @@ function Step3() {
         Uₐ computes f(x) = aˣ mod N using <strong style={{ color: 'var(--text)' }}>quantum repeated squaring</strong>.
         Writing x in binary (x = x₀ + 2x₁ + 4x₂ + 8x₃) gives:
       </p>
-      <div className="math-block">aˣ = a^(x₀·1) · a^(x₁·2) · a^(x₂·4) · a^(x₃·8) mod N</div>
+      <BlockMath math="a^x = a^{x_0\cdot 1}\cdot a^{x_1\cdot 2}\cdot a^{x_2\cdot 4}\cdot a^{x_3\cdot 8}\pmod{N}" />
       <p style={{ color: 'var(--text-muted)', marginBottom: '0.75rem' }}>
         Each factor is applied as a <strong style={{ color: '#fb923c' }}>controlled modular multiplication</strong>:
         if qubit xₖ = |1⟩, multiply the bottom register by a^(2^k) mod N; otherwise do nothing.
@@ -572,10 +575,10 @@ function Step3() {
       </div>
 
       <StateTimeline stages={[
-        { stage: '① Superposition', state: '(1/4) Σ_{x=0}^{15} |x⟩ ⊗ |0⟩', op: 'Uₐ', note: 'circuit checkpoint ①: top in equal superposition, bottom ready' },
-        { stage: '② After Uₐ', state: '(1/4) Σ_{x} |x⟩ ⊗ |aˣ mod N⟩', op: 'QFT† on top register', note: 'checkpoint ②: entangled state; periodic structure encoded in amplitudes' },
-        { stage: '③ After QFT†', state: 'peaks at |y⟩ where y ≈ k · 2ⁿ/r', op: 'measure top register', note: 'checkpoint ③: periodic pattern → frequency spikes; one QFT output dominates' },
-        { stage: '④ Measured', state: 'y  (classical integer, top register)', note: 'classical bits; continued-fractions on y/2ⁿ ≈ m/r reveals period r' },
+        { stage: '① Superposition', state: String.raw`\tfrac{1}{4}\sum_{x=0}^{15}|x\rangle\otimes|0\rangle`, op: 'Uₐ', note: 'circuit checkpoint ①: top in equal superposition, bottom ready' },
+        { stage: '② After Uₐ', state: String.raw`\tfrac{1}{4}\sum_x|x\rangle\otimes|a^x\bmod N\rangle`, op: 'QFT† on top register', note: 'checkpoint ②: entangled state; periodic structure encoded in amplitudes' },
+        { stage: '③ After QFT†', state: String.raw`\text{peaks at }|y\rangle\text{ where }y\approx k\cdot 2^n/r`, op: 'measure top register', note: 'checkpoint ③: periodic pattern → frequency spikes; one QFT output dominates' },
+        { stage: '④ Measured', state: String.raw`y\;\text{(classical integer)}`, note: 'classical bits; continued-fractions on y/2ⁿ ≈ m/r reveals period r' },
       ]} />
     </div>
   )
@@ -600,10 +603,7 @@ function Step4({ a, N }) {
         Once we have the period r, we use classical math to extract the prime factors.
         If r is even and a^(r/2) ≢ −1 (mod N), then:
       </p>
-      <div className="math-block">
-        factor₁ = gcd(a^(r/2) + 1, N){'\n'}
-        factor₂ = gcd(a^(r/2) − 1, N)
-      </div>
+      <BlockMath math="\begin{aligned}\text{factor}_1&=\gcd(a^{r/2}+1,\;N)\\\text{factor}_2&=\gcd(a^{r/2}-1,\;N)\end{aligned}" />
 
       {period ? (
         <div style={{ marginTop: '1rem' }}>
@@ -653,9 +653,9 @@ function Step4({ a, N }) {
       </div>
 
       <StateTimeline stages={[
-        { stage: '① Measured y', state: 'y  (classical integer)', op: 'continued-fractions on y/2ⁿ', note: 'output of QFT† measurement; y ≈ m·2ⁿ/r for some integer m' },
-        { stage: '② Period r', state: 'r  (smallest: aʳ ≡ 1 mod N)', op: 'gcd(a^(r/2) ± 1, N)', note: 'recovered from y/2ⁿ ≈ m/r; must be even and a^(r/2) ≢ −1 mod N' },
-        { stage: '③ Factors', state: 'p = gcd(a^(r/2)+1, N),  q = gcd(a^(r/2)−1, N)', note: 'classical result; N = p × q' },
+        { stage: '① Measured y', state: String.raw`y\;\text{(classical integer)}`, op: 'continued-fractions on y/2ⁿ', note: 'output of QFT† measurement; y ≈ m·2ⁿ/r for some integer m' },
+        { stage: '② Period r', state: String.raw`r\;\bigl(\text{smallest: }a^r\equiv 1\pmod{N}\bigr)`, op: 'gcd(a^(r/2) ± 1, N)', note: 'recovered from y/2ⁿ ≈ m/r; must be even and a^(r/2) ≢ −1 mod N' },
+        { stage: '③ Factors', state: String.raw`p=\gcd(a^{r/2}+1,\;N),\quad q=\gcd(a^{r/2}-1,\;N)`, note: 'classical result; N = p × q' },
       ]} />
     </div>
   )

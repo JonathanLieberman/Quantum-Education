@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import QuantumCircuit from '../../components/QuantumCircuit'
+import { BlockMath, InlineMath } from '../../components/Math'
 
 // ── Grover simulation ─────────────────────────────────────────────────────────
 function initAmplitudes(N) {
@@ -129,7 +130,9 @@ function StateTimeline({ stages }) {
             <div style={i === stages.length - 1 ? TL_ROW_FINAL : TL_ROW}>
               <span style={TL_LABEL}>{s.stage}</span>
               <div>
-                <code style={TL_STATE}>{s.state}</code>
+                <span style={{ ...TL_STATE, fontFamily: 'inherit' }}>
+                  {typeof s.state === 'string' ? <InlineMath math={s.state} /> : s.state}
+                </span>
                 {s.note && <div style={TL_NOTE}>{s.note}</div>}
               </div>
             </div>
@@ -152,19 +155,19 @@ function Step0() {
         Imagine an unsorted database of N items. You want to find the one item
         that satisfies a given condition — a needle in a haystack.
       </p>
-      <div className="math-block">Database size: N items, 1 target</div>
+      <BlockMath math="\text{Database size: } N \text{ items, 1 target}" />
       <p>
         <strong>Classically,</strong> there is no better strategy than checking
         items one by one. On average you check N/2 items; in the worst case, N.
         This is O(N) — linear time.
       </p>
-      <div className="math-block">Classical: O(N) queries</div>
+      <BlockMath math="\text{Classical: } O(N) \text{ queries}" />
       <p>
         <strong>Grover's algorithm</strong> (Lov Grover, 1996) achieves this in
         O(√N) quantum queries — a quadratic speedup. This is provably optimal
         for any quantum algorithm on an unstructured database.
       </p>
-      <div className="math-block">Quantum (Grover): O(√N) queries</div>
+      <BlockMath math="\text{Quantum (Grover): } O(\sqrt{N}) \text{ queries}" />
 
       <h3 style={{ color: 'var(--primary)', marginTop: '1rem', marginBottom: '0.5rem' }}>Practical Impact</h3>
       <p>
@@ -179,8 +182,8 @@ function Step0() {
       </p>
 
       <StateTimeline stages={[
-        { stage: '① Before circuit', state: '|ψ⟩ = |0⟩^⊗n', note: 'n qubits all in ground state; database of N = 2ⁿ items' },
-        { stage: '② Goal', state: 'find |ω⟩ with P(ω) → 1', op: 'Grover iterations', note: 'want to reach this in O(√N) steps, not O(N)' },
+        { stage: '① Before circuit', state: String.raw`|\psi\rangle = |0\rangle^{\otimes n}`, note: 'n qubits all in ground state; database of N = 2ⁿ items' },
+        { stage: '② Goal', state: String.raw`\text{find }|\omega\rangle\text{ with }P(\omega)\to 1`, op: 'Grover iterations', note: 'want to reach this in O(√N) steps, not O(N)' },
       ]} />
     </div>
   )
@@ -194,7 +197,7 @@ function Step1() {
         The algorithm begins by putting all N = 2ⁿ basis states into an equal
         superposition using a Hadamard gate on each qubit:
       </p>
-      <div className="math-block">|s⟩ = H^⊗n |0⟩^⊗n = (1/√N) Σ_x |x⟩</div>
+      <BlockMath math="|s\rangle = H^{\otimes n}|0\rangle^{\otimes n} = \dfrac{1}{\sqrt{N}}\sum_x |x\rangle" />
       <p>
         Each basis state |x⟩ starts with equal amplitude 1/√N, so the
         probability of measuring any state is 1/N.
@@ -205,10 +208,7 @@ function Step1() {
         The oracle is a black-box operation that "marks" the target state ω by
         flipping its amplitude sign:
       </p>
-      <div className="math-block">
-        Uω|x⟩ = −|x⟩ &nbsp;if x = ω (target){'\n'}
-        Uω|x⟩ = +|x⟩ &nbsp;if x ≠ ω
-      </div>
+      <BlockMath math="\begin{aligned}U_\omega|x\rangle &= -|x\rangle \quad \text{if } x=\omega \\[3pt] U_\omega|x\rangle &= +|x\rangle \quad \text{if } x\neq\omega\end{aligned}" />
       <p>
         This phase kickback is not directly observable — the probability of
         measuring the target is still 1/N after one oracle call. The magic
@@ -221,9 +221,9 @@ function Step1() {
       </div>
 
       <StateTimeline stages={[
-        { stage: '① Initial', state: '|0⟩^⊗n', op: 'H^⊗n', note: 'all qubits in ground state' },
-        { stage: '② After H^⊗n', state: '|s⟩ = (1/√N) Σ_{x=0}^{N-1} |x⟩', op: 'Uω', note: 'uniform superposition; P(x) = 1/N for every basis state' },
-        { stage: '③ After Uω', state: '(1/√N)[−|ω⟩ + Σ_{x≠ω}|x⟩]', note: 'target amplitude negated; probabilities still all 1/N — mark is invisible without diffusion' },
+        { stage: '① Initial', state: String.raw`|0\rangle^{\otimes n}`, op: 'H^⊗n', note: 'all qubits in ground state' },
+        { stage: '② After H^⊗n', state: String.raw`|s\rangle = \tfrac{1}{\sqrt{N}}\sum_{x=0}^{N-1}|x\rangle`, op: 'Uω', note: 'uniform superposition; P(x) = 1/N for every basis state' },
+        { stage: '③ After Uω', state: String.raw`\tfrac{1}{\sqrt{N}}\!\left[-|\omega\rangle + \textstyle\sum_{x\neq\omega}|x\rangle\right]`, note: 'target amplitude negated; probabilities still all 1/N — mark is invisible without diffusion' },
       ]} />
     </div>
   )
@@ -237,7 +237,7 @@ function Step2() {
         After the oracle marks the target, the <strong>Grover diffusion operator</strong> D
         amplifies the target's amplitude by inverting all amplitudes about their mean:
       </p>
-      <div className="math-block">D = 2|s⟩⟨s| − I</div>
+      <BlockMath math="D = 2|s\rangle\langle s| - I" />
       <p>
         This is an "inversion about the average" operation. If the mean amplitude
         is μ, each amplitude aₓ becomes 2μ − aₓ. Because the oracle made the
@@ -251,7 +251,7 @@ function Step2() {
       <p>
         The diffusion operator can be implemented as:
       </p>
-      <div className="math-block">D = H^⊗n · (2|0⟩⟨0| − I) · H^⊗n</div>
+      <BlockMath math="D = H^{\otimes n}\cdot(2|0\rangle\langle 0|-I)\cdot H^{\otimes n}" />
       <p>This decomposes into:</p>
       <ol style={{ color: 'var(--text-muted)', paddingLeft: '1.25rem' }}>
         <li style={{ marginBottom: '0.35rem' }}>Apply H to all qubits</li>
@@ -266,16 +266,16 @@ function Step2() {
         Each iteration G = D · Uω rotates the state vector by 2θ where
         sin(θ) = 1/√N. After k iterations:
       </p>
-      <div className="math-block">amplitude(ω) ≈ sin((2k+1)·θ)</div>
+      <BlockMath math="\text{amplitude}(\omega)\approx\sin\!\big((2k+1)\cdot\theta\big)" />
       <p>
         After the optimal number of iterations k* ≈ π√N/4, the target
         amplitude is close to 1 and measurement gives the answer with high probability.
       </p>
 
       <StateTimeline stages={[
-        { stage: '③ Before D', state: '(1/√N)[−|ω⟩ + Σ_{x≠ω}|x⟩]', op: 'D (invert about mean)', note: 'mean μ ≈ (N−2)/(N√N); target is below mean by ≈ 2/√N' },
-        { stage: '④ After 1 G step', state: 'amps[ω] ≈ (3N−4)/(N√N),  amps[x≠ω] ≈ (N−4)/(N√N)', op: 'repeat G = D·Uω', note: 'target boosted ~3× relative to others; for N=4, P(ω) = 1 after just one step' },
-        { stage: '⑤ After k* steps', state: 'amps[ω] ≈ sin((2k*+1)θ) ≈ 1', note: 'state rotated into |ω⟩; measure to find the target with near-certainty' },
+        { stage: '③ Before D', state: String.raw`\tfrac{1}{\sqrt{N}}\!\left[-|\omega\rangle + \textstyle\sum_{x\neq\omega}|x\rangle\right]`, op: 'D (invert about mean)', note: 'mean μ ≈ (N−2)/(N√N); target is below mean by ≈ 2/√N' },
+        { stage: '④ After 1 G step', state: String.raw`a_\omega\approx\tfrac{3N-4}{N\sqrt{N}},\quad a_{x\neq\omega}\approx\tfrac{N-4}{N\sqrt{N}}`, op: 'repeat G = D·Uω', note: 'target boosted ~3× relative to others; for N=4, P(ω) = 1 after just one step' },
+        { stage: '⑤ After k* steps', state: String.raw`a_\omega\approx\sin\!\big((2k^*+1)\theta\big)\approx 1`, note: 'state rotated into |ω⟩; measure to find the target with near-certainty' },
       ]} />
     </div>
   )

@@ -312,11 +312,10 @@ main { flex: 1; }
   border-radius: var(--radius);
   padding: 1rem 1.25rem;
   margin: 1rem 0;
-  font-family: var(--font-mono);
   font-size: 1rem;
-  color: var(--primary);
   overflow-x: auto;
 }
+.math-block .katex { color: var(--text); }
 
 .info-box {
   background: rgba(167,139,250,0.08);
