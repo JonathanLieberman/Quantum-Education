@@ -218,7 +218,41 @@ function Step2({ a, N }) {
   )
 }
 
+// ── Mini circuits used in Step 3 ──────────────────────────────────────────────
+// 3-qubit QFT (forward) — illustrates the H + controlled-Rk + SWAP decomposition
+const qftMiniQubits = ['|q₀⟩', '|q₁⟩', '|q₂⟩']
+const qftMiniOps = [
+  { type: 'gate', label: 'H',  targets: [0], col: 0, color: '#a78bfa' },
+  { type: 'gate', label: 'R₂', subtitle: '=S', targets: [0], col: 1, control: 1, color: '#38bdf8' },
+  { type: 'gate', label: 'R₃', subtitle: '=T', targets: [0], col: 2, control: 2, color: '#38bdf8' },
+  { type: 'gate', label: 'H',  targets: [1], col: 3, color: '#a78bfa' },
+  { type: 'gate', label: 'R₂', subtitle: '=S', targets: [1], col: 4, control: 2, color: '#38bdf8' },
+  { type: 'gate', label: 'H',  targets: [2], col: 5, color: '#a78bfa' },
+  { type: 'swap', targets: [0, 2], col: 6, color: '#34d399' },
+]
+const qftMiniAnnotations = { 0: '① q₀ step', 3: '② q₁ step', 5: '③ q₂ step', 6: '④ reorder' }
+
+// Uₐ decomposition — shows controlled modular multiplications via repeated squaring
+const uaMiniQubits = ['|x₀⟩', '|x₁⟩', '|x₂⟩', '|x₃⟩', '|f⟩']
+const uaMiniOps = [
+  { type: 'gate', label: 'c-U', subtitle: '×a¹', targets: [4], col: 0, control: 0, color: '#fb923c' },
+  { type: 'gate', label: 'c-U', subtitle: '×a²', targets: [4], col: 1, control: 1, color: '#fb923c' },
+  { type: 'gate', label: 'c-U', subtitle: '×a⁴', targets: [4], col: 2, control: 2, color: '#fb923c' },
+  { type: 'gate', label: 'c-U', subtitle: '×a⁸', targets: [4], col: 3, control: 3, color: '#fb923c' },
+]
+const uaMiniAnnotations = { 0: 'ctrl x₀', 1: 'ctrl x₁', 2: 'ctrl x₂', 3: 'ctrl x₃' }
+
 function Step3() {
+  const tdStyle = {
+    padding: '7px 12px', borderBottom: '1px solid var(--border)',
+    fontSize: '0.83rem', lineHeight: 1.4,
+  }
+  const thStyle = {
+    padding: '6px 12px', textAlign: 'left', color: 'var(--text-muted)',
+    fontWeight: 600, fontSize: '0.78rem', letterSpacing: '0.04em',
+    borderBottom: '1px solid var(--border)',
+  }
+
   return (
     <div>
       <h2>Quantum Fourier Transform</h2>
@@ -228,17 +262,73 @@ function Step3() {
       </p>
       <div className="math-block">QFT|j⟩ = (1/√N) Σ_k e^(2πijk/N) |k⟩</div>
       <p>
-        In Shor's algorithm, the QFT is applied to the first register after the
-        modular exponentiation step. It transforms the periodic pattern of amplitudes
-        into a measurement outcome that reveals the period r.
+        In Shor's algorithm, the <em>inverse</em> QFT (QFT†) is applied to the top
+        register after modular exponentiation. It transforms the periodic amplitude
+        pattern into sharp measurement peaks at multiples of 2ⁿ/r.
       </p>
 
-      <h3 style={{ color: 'var(--primary)', marginTop: '1rem', marginBottom: '0.5rem' }}>Circuit Schematic</h3>
-      <p style={{ color: 'var(--text-muted)', marginBottom: '1rem' }}>
-        The full Shor circuit for factoring N uses two quantum registers.
-        The top register (reg1) stores the superposition of all inputs x;
-        the bottom register (reg2) computes f(x) = aˣ mod N.
-      </p>
+      {/* ── Register type table ── */}
+      <h3 style={{ color: 'var(--primary)', marginTop: '1.25rem', marginBottom: '0.5rem' }}>
+        Circuit Registers: Qubits vs Classical Bits
+      </h3>
+      <div style={{ overflowX: 'auto', marginBottom: '1.25rem' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 500 }}>
+          <thead>
+            <tr>
+              <th style={thStyle}>Register</th>
+              <th style={thStyle}>Wires</th>
+              <th style={thStyle}>Type</th>
+              <th style={thStyle}>Role</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style={tdStyle}><span style={{ color: 'var(--secondary)', fontFamily: 'var(--font-mono)' }}>Top (input)</span></td>
+              <td style={{ ...tdStyle, fontFamily: 'var(--font-mono)', fontSize: '0.8rem' }}>|x₀⟩ – |x₃⟩</td>
+              <td style={tdStyle}>
+                <span style={{ background: 'rgba(167,139,250,0.15)', color: '#a78bfa', borderRadius: 4, padding: '2px 7px', fontSize: '0.78rem', fontWeight: 600 }}>
+                  quantum
+                </span>
+              </td>
+              <td style={{ ...tdStyle, color: 'var(--text-muted)' }}>
+                Holds superposition of all 2ⁿ inputs simultaneously.
+                H gates prepare |0…0⟩ → (|0⟩+|1⟩)⊗n / √2ⁿ.
+              </td>
+            </tr>
+            <tr>
+              <td style={tdStyle}><span style={{ color: 'var(--primary)', fontFamily: 'var(--font-mono)' }}>Bottom (output)</span></td>
+              <td style={{ ...tdStyle, fontFamily: 'var(--font-mono)', fontSize: '0.8rem' }}>|f₀⟩ – |f₃⟩</td>
+              <td style={tdStyle}>
+                <span style={{ background: 'rgba(56,189,248,0.15)', color: '#38bdf8', borderRadius: 4, padding: '2px 7px', fontSize: '0.78rem', fontWeight: 600 }}>
+                  quantum
+                </span>
+              </td>
+              <td style={{ ...tdStyle, color: 'var(--text-muted)' }}>
+                Stores f(x) = aˣ mod N, entangled with the top register
+                via Uₐ. Measuring it collapses top into a periodic state.
+              </td>
+            </tr>
+            <tr>
+              <td style={tdStyle}><span style={{ color: 'var(--accent)', fontFamily: 'var(--font-mono)' }}>After M gates</span></td>
+              <td style={{ ...tdStyle, fontFamily: 'var(--font-mono)', fontSize: '0.8rem' }}>x₀ – x₃</td>
+              <td style={tdStyle}>
+                <span style={{ background: 'rgba(52,211,153,0.15)', color: '#34d399', borderRadius: 4, padding: '2px 7px', fontSize: '0.78rem', fontWeight: 600 }}>
+                  classical
+                </span>
+              </td>
+              <td style={{ ...tdStyle, color: 'var(--text-muted)' }}>
+                Collapsed classical bits fed into the continued-fractions
+                algorithm to extract the period r.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      {/* ── Full circuit schematic ── */}
+      <h3 style={{ color: 'var(--primary)', marginTop: '1rem', marginBottom: '0.5rem' }}>
+        Full Circuit Schematic
+      </h3>
       <div className="circuit-wrap">
         <QuantumCircuit
           qubits={shorQubits}
@@ -250,7 +340,7 @@ function Step3() {
       </div>
 
       {/* Legend */}
-      <div style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+      <div style={{ marginTop: '0.75rem', display: 'flex', flexDirection: 'column', gap: '6px' }}>
         {SHOR_LEGEND.map(({ color, label }) => (
           <div key={label} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', fontSize: '0.82rem' }}>
             <span style={{
@@ -263,11 +353,107 @@ function Step3() {
         ))}
       </div>
 
+      {/* ── QFT† decomposition ── */}
+      <h3 style={{ color: 'var(--primary)', marginTop: '1.5rem', marginBottom: '0.5rem' }}>
+        Inside QFT†: Gate Decomposition
+      </h3>
+      <p style={{ color: 'var(--text-muted)', marginBottom: '0.75rem' }}>
+        The n-qubit QFT applies three operations to each qubit in sequence (shown for 3 qubits):
+      </p>
+      <ol style={{ color: 'var(--text-muted)', paddingLeft: '1.25rem', marginBottom: '0.75rem', lineHeight: 1.8 }}>
+        <li>
+          <strong style={{ color: 'var(--text)' }}>Hadamard (H):</strong> Creates superposition
+          on the current qubit — maps |0⟩→(|0⟩+|1⟩)/√2 and |1⟩→(|0⟩−|1⟩)/√2.
+        </li>
+        <li>
+          <strong style={{ color: 'var(--text)' }}>Controlled-Rk phase gates:</strong> Each Rk
+          applies a conditional phase e^(2πi/2^k), controlled by a lower qubit.
+          R₂ is the <strong style={{ color: '#38bdf8' }}>S gate</strong> (π/2 phase);
+          R₃ is the <strong style={{ color: '#38bdf8' }}>T gate</strong> (π/4 phase) —
+          both available in the Bloch Sphere Visualizer.
+        </li>
+        <li>
+          <strong style={{ color: 'var(--text)' }}>SWAP gates:</strong> Reverse the qubit
+          order so the output matches the standard frequency ordering.
+        </li>
+      </ol>
+
+      <div style={{ marginBottom: '0.5rem', fontSize: '0.83rem', color: 'var(--text-muted)' }}>
+        3-qubit QFT circuit (QFT† just reverses this with R₂†=S†, R₃†=T†):
+      </div>
+      <div className="circuit-wrap">
+        <QuantumCircuit
+          qubits={qftMiniQubits}
+          ops={qftMiniOps}
+          colAnnotations={qftMiniAnnotations}
+          colWidth={82}
+          rowHeight={52}
+        />
+      </div>
+
+      {/* Rk ↔ S/T reference */}
+      <div style={{
+        marginTop: '0.75rem', display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+        gap: '0.5rem',
+      }}>
+        {[
+          { gate: 'R₂', eq: 'S gate', phase: 'e^(iπ/2)', deg: '90°', color: '#38bdf8' },
+          { gate: 'R₃', eq: 'T gate', phase: 'e^(iπ/4)', deg: '45°', color: '#38bdf8' },
+          { gate: 'R₄', eq: '(not standard)', phase: 'e^(iπ/8)', deg: '22.5°', color: '#64748b' },
+        ].map(({ gate, eq, phase, deg, color }) => (
+          <div key={gate} style={{
+            background: 'var(--surface)', border: '1px solid var(--border)',
+            borderRadius: 6, padding: '8px 12px', fontSize: '0.8rem',
+          }}>
+            <span style={{ color, fontFamily: 'var(--font-mono)', fontWeight: 700 }}>{gate}</span>
+            <span style={{ color: 'var(--text-muted)' }}> = {eq}</span>
+            <div style={{ color: 'var(--text-dim)', marginTop: 3, fontFamily: 'var(--font-mono)', fontSize: '0.75rem' }}>
+              {phase} &nbsp; ({deg})
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* ── Uₐ decomposition ── */}
+      <h3 style={{ color: 'var(--primary)', marginTop: '1.5rem', marginBottom: '0.5rem' }}>
+        Inside Uₐ: Modular Exponentiation
+      </h3>
+      <p style={{ color: 'var(--text-muted)', marginBottom: '0.75rem' }}>
+        Uₐ computes f(x) = aˣ mod N using <strong style={{ color: 'var(--text)' }}>quantum repeated squaring</strong>.
+        Writing x in binary (x = x₀ + 2x₁ + 4x₂ + 8x₃) gives:
+      </p>
+      <div className="math-block">aˣ = a^(x₀·1) · a^(x₁·2) · a^(x₂·4) · a^(x₃·8) mod N</div>
+      <p style={{ color: 'var(--text-muted)', marginBottom: '0.75rem' }}>
+        Each factor is applied as a <strong style={{ color: '#fb923c' }}>controlled modular multiplication</strong>:
+        if qubit xₖ = |1⟩, multiply the bottom register by a^(2^k) mod N; otherwise do nothing.
+        This produces a quantum superposition of all values aˣ mod N simultaneously.
+      </p>
+      <div style={{ marginBottom: '0.5rem', fontSize: '0.83rem', color: 'var(--text-muted)' }}>
+        Uₐ decomposed into 4 controlled multiplications (|f⟩ is the bottom register, simplified):
+      </div>
+      <div className="circuit-wrap">
+        <QuantumCircuit
+          qubits={uaMiniQubits}
+          ops={uaMiniOps}
+          colAnnotations={uaMiniAnnotations}
+          colWidth={88}
+          rowHeight={50}
+        />
+      </div>
+      <div className="info-box" style={{ marginTop: '0.75rem', fontSize: '0.85rem' }}>
+        <strong>Gate depth:</strong> Each c-U gate is itself a quantum adder circuit built from
+        <strong style={{ color: 'var(--primary)' }}> CCX (Toffoli)</strong> and CNOT gates —
+        3 qubits in, flips the target only when both controls are |1⟩.
+        Uₐ is the most gate-intensive part of Shor's algorithm and the main reason it requires
+        error-corrected qubits to run at scale.
+      </div>
+
       <div className="info-box mt-2">
-        <strong>Why inverse QFT?</strong> After measuring the bottom register (f(x)),
-        the top register collapses into a superposition with amplitudes that are periodic
-        in r. The QFT† converts that periodic structure into sharp peaks at multiples of
-        2ⁿ/r — the continued-fractions algorithm then recovers r exactly.
+        <strong>Why inverse QFT?</strong> After the Uₐ step the top register holds a
+        superposition whose amplitudes repeat with period r. The QFT† converts that periodic
+        structure into sharp peaks at integer multiples of 2ⁿ/r — the
+        continued-fractions algorithm then recovers r from a single measurement.
       </div>
     </div>
   )
