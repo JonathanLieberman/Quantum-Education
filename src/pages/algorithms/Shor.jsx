@@ -25,22 +25,38 @@ const STEPS = [
 ]
 
 // ── Shor circuit schematic ─────────────────────────────────────────────────────
-const shorQubits = ['q₀ (reg1)', 'q₁ (reg1)', 'q₂ (reg1)', 'q₃ (reg1)', 'f₀ (reg2)', 'f₁ (reg2)', 'f₂ (reg2)', 'f₃ (reg2)']
+// Qubit labels: top register holds superposition of x; bottom holds f(x) = aˣ mod N
+const shorQubits = ['|x₀⟩', '|x₁⟩', '|x₂⟩', '|x₃⟩', '|f₀⟩', '|f₁⟩', '|f₂⟩', '|f₃⟩']
+
 const shorOps = [
-  // Hadamards on top register
-  { type: 'gate', label: 'H', targets: [0], col: 0, color: '#a78bfa' },
-  { type: 'gate', label: 'H', targets: [1], col: 0, color: '#a78bfa' },
-  { type: 'gate', label: 'H', targets: [2], col: 0, color: '#a78bfa' },
-  { type: 'gate', label: 'H', targets: [3], col: 0, color: '#a78bfa' },
-  // Modular exponentiation block (multi-qubit)
-  { type: 'gate', label: 'Uₐ', targets: [0, 1, 2, 3, 4, 5, 6, 7], col: 2, color: '#38bdf8' },
-  // QFT on top register
-  { type: 'gate', label: 'QFT†', targets: [0, 1, 2, 3], col: 4, color: '#34d399' },
-  // Measurements
+  // ① Hadamard on top register → equal superposition of all 2ⁿ inputs
+  { type: 'gate', label: 'H', subtitle: 'Hadamard', targets: [0], col: 0, color: '#a78bfa' },
+  { type: 'gate', label: 'H', subtitle: 'Hadamard', targets: [1], col: 0, color: '#a78bfa' },
+  { type: 'gate', label: 'H', subtitle: 'Hadamard', targets: [2], col: 0, color: '#a78bfa' },
+  { type: 'gate', label: 'H', subtitle: 'Hadamard', targets: [3], col: 0, color: '#a78bfa' },
+  // ② Controlled-Uₐ: computes f(x) = aˣ mod N in bottom register, entangling both
+  { type: 'gate', label: 'Uₐ', subtitle: 'aˣ mod N', targets: [0, 1, 2, 3, 4, 5, 6, 7], col: 2, color: '#38bdf8' },
+  // ③ Inverse QFT on top register → encodes period r in measurement probabilities
+  { type: 'gate', label: 'QFT†', subtitle: 'Period est.', targets: [0, 1, 2, 3], col: 4, color: '#34d399' },
+  // ④ Measure top register → classical post-processing extracts r, then factors
   { type: 'measure', targets: [0], col: 6 },
   { type: 'measure', targets: [1], col: 6 },
   { type: 'measure', targets: [2], col: 6 },
   { type: 'measure', targets: [3], col: 6 },
+]
+
+const shorColAnnotations = {
+  0: '① Superposition',
+  2: '② Modular Exponentiation',
+  4: '③ Inverse QFT',
+  6: '④ Measure',
+}
+
+const SHOR_LEGEND = [
+  { color: '#a78bfa', label: 'H — Hadamard gate: creates equal superposition of all inputs' },
+  { color: '#38bdf8', label: 'Uₐ — Controlled modular exponentiation: computes aˣ mod N, entangling both registers' },
+  { color: '#34d399', label: 'QFT† — Inverse Quantum Fourier Transform: converts periodic amplitude pattern into a measurable period r' },
+  { color: '#2a5480', label: 'M — Measurement: collapses top register; classical continued-fractions algorithm extracts r from result' },
 ]
 
 // ── Step panels ───────────────────────────────────────────────────────────────
@@ -227,15 +243,31 @@ function Step3() {
         <QuantumCircuit
           qubits={shorQubits}
           ops={shorOps}
-          colWidth={90}
-          rowHeight={50}
+          colAnnotations={shorColAnnotations}
+          colWidth={100}
+          rowHeight={48}
         />
       </div>
 
+      {/* Legend */}
+      <div style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+        {SHOR_LEGEND.map(({ color, label }) => (
+          <div key={label} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', fontSize: '0.82rem' }}>
+            <span style={{
+              display: 'inline-block', width: 14, height: 14, borderRadius: 3,
+              background: color, flexShrink: 0, marginTop: 1,
+              border: `1.5px solid ${color}`, opacity: 0.85,
+            }} />
+            <span style={{ color: 'var(--text-muted)', lineHeight: 1.4 }}>{label}</span>
+          </div>
+        ))}
+      </div>
+
       <div className="info-box mt-2">
-        <strong>Inverse QFT (QFT†):</strong> Shor's algorithm applies the inverse QFT.
-        After measuring, the continued-fractions algorithm extracts r from the
-        measurement outcome.
+        <strong>Why inverse QFT?</strong> After measuring the bottom register (f(x)),
+        the top register collapses into a superposition with amplitudes that are periodic
+        in r. The QFT† converts that periodic structure into sharp peaks at multiples of
+        2ⁿ/r — the continued-fractions algorithm then recovers r exactly.
       </div>
     </div>
   )

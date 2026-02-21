@@ -25,36 +25,77 @@ function optimalIterations(N) {
 }
 
 // ── Circuit schematic ─────────────────────────────────────────────────────────
-const groverQubits = ['q₀', 'q₁', 'q₂', 'q₃']
+// Qubit labels show the n-qubit input register (n = log₂ N)
+const groverQubits = ['|q₀⟩', '|q₁⟩', '|q₂⟩', '|q₃⟩']
 
-function groverOps(k) {
+const GROVER_LEGEND = [
+  { color: '#a78bfa', label: 'H — Hadamard gate: creates uniform superposition |s⟩ = (1/√N) Σ|x⟩ over all N basis states' },
+  { color: '#fb923c', label: 'Uω — Oracle: marks the target state ω by flipping its amplitude sign (phase kickback)' },
+  { color: '#38bdf8', label: 'D — Diffusion operator: inverts all amplitudes about their mean, amplifying the marked state' },
+  { color: '#2a5480', label: 'M — Measurement: after k* ≈ π√N/4 iterations the target has near-unit probability' },
+]
+
+function groverOps(n, k) {
+  // n = number of qubits (log₂ N), k = number of Grover iterations
+  const qRange = Array.from({ length: n }, (_, i) => i)
   const ops = [
-    // Initial Hadamards
-    { type: 'gate', label: 'H', targets: [0], col: 0, color: '#a78bfa' },
-    { type: 'gate', label: 'H', targets: [1], col: 0, color: '#a78bfa' },
-    { type: 'gate', label: 'H', targets: [2], col: 0, color: '#a78bfa' },
-    { type: 'gate', label: 'H', targets: [3], col: 0, color: '#a78bfa' },
+    // ① Hadamard on all qubits → |s⟩
+    ...qRange.map(i => ({
+      type: 'gate', label: 'H', subtitle: 'Hadamard',
+      targets: [i], col: 0, color: '#a78bfa',
+    })),
   ]
-  // k Grover iterations
-  for (let i = 0; i < Math.min(k, 3); i++) {
+
+  // ② k Grover iterations (show up to 3 explicitly, then a "×more" block)
+  const shown = Math.min(k, 3)
+  for (let i = 0; i < shown; i++) {
     const col = 2 + i * 2
-    ops.push({ type: 'gate', label: 'Uω', targets: [0, 1, 2, 3], col, color: '#fb923c' })
-    ops.push({ type: 'gate', label: 'D', targets: [0, 1, 2, 3], col: col + 1, color: '#38bdf8' })
+    ops.push({
+      type: 'gate', label: 'Uω', subtitle: 'Oracle',
+      targets: qRange, col, color: '#fb923c',
+    })
+    ops.push({
+      type: 'gate', label: 'D', subtitle: 'Diffusion',
+      targets: qRange, col: col + 1, color: '#38bdf8',
+    })
   }
+
+  // If more iterations remain, show a collapsed "×more" block
   if (k > 3) {
+    const extraCol = 2 + shown * 2
     ops.push({
       type: 'gate',
-      label: `×${k - 3}`,
-      targets: [0, 1, 2, 3],
-      col: 2 + 3 * 2,
+      label: `×${k - shown}`,
+      subtitle: 'more iters',
+      targets: qRange,
+      col: extraCol,
       color: '#475569',
     })
   }
-  const finalCol = 2 + Math.min(k, 3) * 2 + (k > 3 ? 1 : 0) + 1
-  groverQubits.forEach((_, i) => {
-    ops.push({ type: 'measure', targets: [i], col: finalCol })
-  })
+
+  // ③ Measure all qubits
+  const finalCol = 2 + shown * 2 + (k > 3 ? 1 : 0) + 1
+  qRange.forEach(i => ops.push({ type: 'measure', targets: [i], col: finalCol }))
+
   return ops
+}
+
+function groverColAnnotations(k) {
+  const shown = Math.min(k, 3)
+  const ann = { 0: '① Superposition' }
+  for (let i = 0; i < shown; i++) {
+    const col = 2 + i * 2
+    if (i === 0) {
+      ann[col]     = '② Oracle (marks ω)'
+      ann[col + 1] = '③ Diffusion (amplify)'
+    }
+  }
+  if (k > 3) {
+    ann[2 + shown * 2] = `… ${k - shown} more iterations`
+  }
+  const finalCol = 2 + shown * 2 + (k > 3 ? 1 : 0) + 1
+  ann[finalCol] = '④ Measure'
+  return ann
 }
 
 const STEPS = [
@@ -332,16 +373,35 @@ function Step3({ N, target, setN, setTarget }) {
         </button>
       </div>
 
-      <h3 style={{ color: 'var(--primary)', marginTop: '1.5rem', marginBottom: '0.75rem' }}>
-        Circuit for n = log₂({N}) = {Math.log2(N)} qubits
+      <h3 style={{ color: 'var(--primary)', marginTop: '1.5rem', marginBottom: '0.5rem' }}>
+        Circuit for n = log₂({N}) = {Math.log2(N)} qubits, k* = {optIter} iterations
       </h3>
+      <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '0.75rem' }}>
+        Each Grover iteration = one Oracle (Uω) + one Diffusion (D). After k* ≈ π√N/4
+        iterations the target state's amplitude is near 1.
+      </p>
       <div className="circuit-wrap">
         <QuantumCircuit
           qubits={groverQubits.slice(0, Math.log2(N))}
-          ops={groverOps(optIter)}
-          colWidth={85}
-          rowHeight={50}
+          ops={groverOps(Math.log2(N), optIter)}
+          colAnnotations={groverColAnnotations(optIter)}
+          colWidth={95}
+          rowHeight={52}
         />
+      </div>
+
+      {/* Legend */}
+      <div style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+        {GROVER_LEGEND.map(({ color, label }) => (
+          <div key={label} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', fontSize: '0.82rem' }}>
+            <span style={{
+              display: 'inline-block', width: 14, height: 14, borderRadius: 3,
+              background: color, flexShrink: 0, marginTop: 1,
+              border: `1.5px solid ${color}`, opacity: 0.85,
+            }} />
+            <span style={{ color: 'var(--text-muted)', lineHeight: 1.4 }}>{label}</span>
+          </div>
+        ))}
       </div>
     </div>
   )
