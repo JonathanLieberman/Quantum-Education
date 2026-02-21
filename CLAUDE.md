@@ -26,8 +26,7 @@ quantum computing experience.
 | Visualizations | SVG (no external charting library)  |
 | Fonts          | Space Grotesk + JetBrains Mono (Google Fonts) |
 
-No heavy dependencies — all quantum simulation math is implemented directly in JS
-using complex number arithmetic.
+No heavy dependencies — all quantum simulation math is implemented directly in JS.
 
 ---
 
@@ -35,93 +34,25 @@ using complex number arithmetic.
 
 ```
 quantum-learning/
-├── index.html                  # Entry HTML — loads fonts, sets meta tags
-├── vite.config.js              # Vite + React plugin config
+├── index.html
+├── vite.config.js
 ├── package.json
-├── CLAUDE.md                   # This file
+├── .gitattributes          # enforces CRLF line endings for all text files
 │
 └── src/
-    ├── main.jsx                # App entry point — mounts BrowserRouter
-    ├── App.jsx                 # Root layout: sticky header, nav, routes, footer
-    ├── styles.css              # Global design system (CSS custom properties)
+    ├── main.jsx
+    ├── App.jsx
+    ├── styles.css
     │
-    ├── pages/
-    │   ├── Home.jsx            # Landing page — hero, concept cards, feature links
-    │   ├── Basics.jsx          # Tabbed fundamentals (Qubits, Superposition,
-    │   │                       #   Entanglement, Interference, Gates, Measurement)
-    │   ├── Visualizer.jsx      # Dedicated Bloch sphere visualizer page
-    │   ├── Walkthroughs.jsx    # Algorithm index — cards linking to walkthroughs
-    │   └── algorithms/
-    │       ├── Shor.jsx        # Shor's algorithm — 5-step interactive walkthrough
-    │       └── Grover.jsx      # Grover's algorithm — 4-step walkthrough with
-    │                           #   live amplitude animation
+    ├── components/         ← see src/components/CLAUDE.md
     │
-    └── components/
-        ├── QubitVisualizer.jsx # 3D Bloch sphere (SVG oblique projection) +
-        │                       #   gate buttons + probability bars
-        └── QuantumCircuit.jsx  # Generic SVG quantum circuit renderer
+    └── pages/
+        ├── Home.jsx
+        ├── Basics.jsx
+        ├── Visualizer.jsx
+        ├── Walkthroughs.jsx
+        └── algorithms/     ← see src/pages/algorithms/CLAUDE.md
 ```
-
----
-
-## Common Commands
-
-```bash
-# Install dependencies
-npm install
-
-# Start development server (http://localhost:5173)
-npm run dev
-
-# Production build → dist/
-npm run build
-
-# Preview production build locally
-npm run preview
-```
-
----
-
-## Key Design Decisions
-
-### Qubit Simulation
-`QubitVisualizer` stores state as (θ, φ) Bloch sphere angles. When a gate is applied:
-1. Convert (θ, φ) → complex state vector (α, β)
-2. Multiply by the 2×2 gate matrix using complex arithmetic
-3. Convert back to (θ', φ') for rendering
-
-This avoids floating-point accumulation errors from repeated rotation compositions.
-
-### Bloch Sphere Projection
-Uses an oblique cavalier projection — not Three.js — keeping the bundle tiny:
-```
-screen_x = cx + R × (0.5·x − 0.5·y)
-screen_y = cy + R × (0.3·x + 0.3·y − z)
-```
-Front/back great circle halves are drawn with different stroke opacity for depth cues.
-
-### Grover Simulation
-Simulates amplitude arrays directly using the two-operator decomposition:
-- **Oracle**: `amp[target] *= -1`
-- **Diffusion**: `amp[i] = 2·mean − amp[i]` (inversion about the mean)
-
-### Shor Walkthrough
-Uses pure JS `BigInt` modular arithmetic for classical period-finding demonstration.
-The quantum part (QFT) is explained conceptually with a schematic circuit diagram.
-
-### Styling
-Single flat CSS file using custom properties (`--primary`, `--card`, etc.).
-No CSS modules, no Tailwind — simple and easy to read/modify.
-
----
-
-## Adding New Algorithms
-
-1. Create `src/pages/algorithms/MyAlgo.jsx`
-2. Add a route in `src/App.jsx`: `<Route path="/walkthroughs/my-algo" element={<MyAlgo />} />`
-3. Add a card to `src/pages/Walkthroughs.jsx`
-4. Use the `QuantumCircuit` component for circuit diagrams and the step-nav
-   pattern from `Shor.jsx` or `Grover.jsx` for the walkthrough layout
 
 ---
 
