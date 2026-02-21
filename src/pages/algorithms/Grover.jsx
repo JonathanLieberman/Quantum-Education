@@ -105,6 +105,44 @@ const STEPS = [
   'Amplitude Amplification',
 ]
 
+// ── State timeline component ───────────────────────────────────────────────────
+const TL_ROW = {
+  display: 'grid', gridTemplateColumns: '130px 1fr', gap: '0.75rem',
+  padding: '8px 12px', background: 'rgba(255,255,255,0.02)',
+  borderLeft: '2px solid var(--border)',
+}
+const TL_ROW_FINAL = { ...TL_ROW, borderLeft: '2px solid #34d399' }
+const TL_LABEL  = { fontSize: '0.78rem', color: 'var(--text-dim)', paddingTop: 2 }
+const TL_STATE  = { fontFamily: 'var(--font-mono)', fontSize: '0.82rem', color: 'var(--text)' }
+const TL_NOTE   = { fontSize: '0.73rem', color: 'var(--text-dim)', marginTop: 2 }
+const TL_ARROW  = { paddingLeft: '142px', color: 'var(--text-dim)', fontSize: '0.83rem', lineHeight: '16px', padding: '2px 0 2px 142px' }
+
+function StateTimeline({ stages }) {
+  return (
+    <div style={{ margin: '1.25rem 0 0', overflowX: 'auto' }}>
+      <div style={{ fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.1em', color: 'var(--text-dim)', marginBottom: '0.5rem' }}>
+        STATE EVOLUTION
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', minWidth: 360 }}>
+        {stages.map((s, i) => (
+          <React.Fragment key={i}>
+            <div style={i === stages.length - 1 ? TL_ROW_FINAL : TL_ROW}>
+              <span style={TL_LABEL}>{s.stage}</span>
+              <div>
+                <code style={TL_STATE}>{s.state}</code>
+                {s.note && <div style={TL_NOTE}>{s.note}</div>}
+              </div>
+            </div>
+            {i < stages.length - 1 && (
+              <div style={TL_ARROW}>↓{s.op ? ` ${s.op}` : ''}</div>
+            )}
+          </React.Fragment>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 // ── Step panels ───────────────────────────────────────────────────────────────
 function Step0() {
   return (
@@ -139,6 +177,11 @@ function Step0() {
         key length of symmetric encryption (e.g., AES-128 → 64-bit security),
         which is why post-quantum cryptography standards use 256-bit keys.
       </p>
+
+      <StateTimeline stages={[
+        { stage: '① Before circuit', state: '|ψ⟩ = |0⟩^⊗n', note: 'n qubits all in ground state; database of N = 2ⁿ items' },
+        { stage: '② Goal', state: 'find |ω⟩ with P(ω) → 1', op: 'Grover iterations', note: 'want to reach this in O(√N) steps, not O(N)' },
+      ]} />
     </div>
   )
 }
@@ -176,6 +219,12 @@ function Step1() {
         the oracle checks "is this item the target?" In practice, it's a
         quantum circuit that computes this check reversibly.
       </div>
+
+      <StateTimeline stages={[
+        { stage: '① Initial', state: '|0⟩^⊗n', op: 'H^⊗n', note: 'all qubits in ground state' },
+        { stage: '② After H^⊗n', state: '|s⟩ = (1/√N) Σ_{x=0}^{N-1} |x⟩', op: 'Uω', note: 'uniform superposition; P(x) = 1/N for every basis state' },
+        { stage: '③ After Uω', state: '(1/√N)[−|ω⟩ + Σ_{x≠ω}|x⟩]', note: 'target amplitude negated; probabilities still all 1/N — mark is invisible without diffusion' },
+      ]} />
     </div>
   )
 }
@@ -222,6 +271,12 @@ function Step2() {
         After the optimal number of iterations k* ≈ π√N/4, the target
         amplitude is close to 1 and measurement gives the answer with high probability.
       </p>
+
+      <StateTimeline stages={[
+        { stage: '③ Before D', state: '(1/√N)[−|ω⟩ + Σ_{x≠ω}|x⟩]', op: 'D (invert about mean)', note: 'mean μ ≈ (N−2)/(N√N); target is below mean by ≈ 2/√N' },
+        { stage: '④ After 1 G step', state: 'amps[ω] ≈ (3N−4)/(N√N),  amps[x≠ω] ≈ (N−4)/(N√N)', op: 'repeat G = D·Uω', note: 'target boosted ~3× relative to others; for N=4, P(ω) = 1 after just one step' },
+        { stage: '⑤ After k* steps', state: 'amps[ω] ≈ sin((2k*+1)θ) ≈ 1', note: 'state rotated into |ω⟩; measure to find the target with near-certainty' },
+      ]} />
     </div>
   )
 }
@@ -371,6 +426,13 @@ function Step3({ N, target, setN, setTarget }) {
           style={{ background: 'none', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>
           Reset
         </button>
+      </div>
+
+      <div style={{ marginTop: '0.75rem', padding: '8px 12px', background: 'rgba(255,255,255,0.02)', borderLeft: '2px solid var(--border)', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+        <strong style={{ color: 'var(--text)' }}>Reading the chart:</strong>{' '}
+        bar height = amplitude αₓ; bar² = P(x) = probability of measuring state x.
+        The orange bar grows as each Grover step rotates the state vector toward |ω⟩.
+        After k* iterations: P(ω) = sin²((2k*+1)θ) ≈ 1, where sin(θ) = 1/√N.
       </div>
 
       <h3 style={{ color: 'var(--primary)', marginTop: '1.5rem', marginBottom: '0.5rem' }}>

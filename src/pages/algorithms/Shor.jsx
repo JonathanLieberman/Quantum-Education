@@ -24,6 +24,44 @@ const STEPS = [
   'Extracting the Factors',
 ]
 
+// ── State timeline component ───────────────────────────────────────────────────
+const TL_ROW = {
+  display: 'grid', gridTemplateColumns: '130px 1fr', gap: '0.75rem',
+  padding: '8px 12px', background: 'rgba(255,255,255,0.02)',
+  borderLeft: '2px solid var(--border)',
+}
+const TL_ROW_FINAL = { ...TL_ROW, borderLeft: '2px solid #34d399' }
+const TL_LABEL  = { fontSize: '0.78rem', color: 'var(--text-dim)', paddingTop: 2 }
+const TL_STATE  = { fontFamily: 'var(--font-mono)', fontSize: '0.82rem', color: 'var(--text)' }
+const TL_NOTE   = { fontSize: '0.73rem', color: 'var(--text-dim)', marginTop: 2 }
+const TL_ARROW  = { paddingLeft: '142px', color: 'var(--text-dim)', fontSize: '0.83rem', lineHeight: '16px', padding: '2px 0 2px 142px' }
+
+function StateTimeline({ stages }) {
+  return (
+    <div style={{ margin: '1.25rem 0 0', overflowX: 'auto' }}>
+      <div style={{ fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.1em', color: 'var(--text-dim)', marginBottom: '0.5rem' }}>
+        STATE EVOLUTION
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', minWidth: 360 }}>
+        {stages.map((s, i) => (
+          <React.Fragment key={i}>
+            <div style={i === stages.length - 1 ? TL_ROW_FINAL : TL_ROW}>
+              <span style={TL_LABEL}>{s.stage}</span>
+              <div>
+                <code style={TL_STATE}>{s.state}</code>
+                {s.note && <div style={TL_NOTE}>{s.note}</div>}
+              </div>
+            </div>
+            {i < stages.length - 1 && (
+              <div style={TL_ARROW}>↓{s.op ? ` ${s.op}` : ''}</div>
+            )}
+          </React.Fragment>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 // ── Shor circuit schematic ─────────────────────────────────────────────────────
 // Qubit labels: top register holds superposition of x; bottom holds f(x) = aˣ mod N
 const shorQubits = ['|x₀⟩', '|x₁⟩', '|x₂⟩', '|x₃⟩', '|f₀⟩', '|f₁⟩', '|f₂⟩', '|f₃⟩']
@@ -89,6 +127,11 @@ function Step0() {
       </p>
 
       <div className="math-block">Quantum: O((log N)² · (log log N) · (log log log N))</div>
+
+      <StateTimeline stages={[
+        { stage: '① System start', state: '|ψ⟩ = |0⟩^⊗n ⊗ |0⟩^⊗m', op: 'classical preprocessing', note: 'n-qubit top register (input) + m-qubit bottom register (output), both in ground state' },
+        { stage: '② Goal', state: 'extract p, q  such that  N = p × q', note: 'achieved by finding the period r of f(x) = aˣ mod N, then using gcd' },
+      ]} />
     </div>
   )
 }
@@ -163,6 +206,71 @@ function Step1({ N, setN, a, setA, gcResult }) {
         finding the period r of the function f(x) = aˣ mod N. Once we have r, we can
         compute the factors using classical math.
       </p>
+
+      <h3 style={{ color: 'var(--primary)', marginTop: '1.25rem', marginBottom: '0.5rem' }}>
+        Choosing a Good Value for a
+      </h3>
+      <p style={{ color: 'var(--text-muted)', marginBottom: '0.75rem' }}>
+        In the real algorithm a is picked <strong style={{ color: 'var(--text)' }}>uniformly at random</strong> from
+        the coprime values {'{'}2 … N−2{'}'}. Not every a works — the algorithm may need to restart.
+        The table below shows what can go wrong:
+      </p>
+      <div style={{ overflowX: 'auto', marginBottom: '0.75rem' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.83rem', minWidth: 420 }}>
+          <thead>
+            <tr>
+              <th style={{ padding: '6px 12px', textAlign: 'left', color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.78rem', borderBottom: '1px solid var(--border)' }}>Condition</th>
+              <th style={{ padding: '6px 12px', textAlign: 'left', color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.78rem', borderBottom: '1px solid var(--border)' }}>What happens</th>
+              <th style={{ padding: '6px 12px', textAlign: 'left', color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.78rem', borderBottom: '1px solid var(--border)' }}>How to detect</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[
+              {
+                cond: 'gcd(a, N) > 1',
+                what: 'Factor found immediately — no quantum step needed',
+                how: 'gcd result above is > 1 (highlighted green)',
+                good: true,
+              },
+              {
+                cond: 'Period r is odd',
+                what: 'a^(r/2) is not an integer exponent — cannot compute gcd step',
+                how: 'Period table shows odd r; Step 5 flags this',
+                good: false,
+              },
+              {
+                cond: 'a^(r/2) ≡ −1 (mod N)',
+                what: 'gcd(a^(r/2)±1, N) yields trivial factors (1 or N)',
+                how: 'Step 5 factor extraction shows 1 or N as result',
+                good: false,
+              },
+              {
+                cond: 'a = N − 1',
+                what: 'Period is always 2, but a^(r/2) = N−1 ≡ −1 — always fails above check',
+                how: 'Excluded from selector; period table shows r = 2',
+                good: false,
+              },
+            ].map(({ cond, what, how, good }) => (
+              <tr key={cond}>
+                <td style={{ padding: '7px 12px', borderBottom: '1px solid var(--border)', fontFamily: 'var(--font-mono)', fontSize: '0.8rem', color: good ? 'var(--accent)' : 'var(--text)' }}>{cond}</td>
+                <td style={{ padding: '7px 12px', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)' }}>{what}</td>
+                <td style={{ padding: '7px 12px', borderBottom: '1px solid var(--border)', color: 'var(--text-dim)', fontSize: '0.8rem' }}>{how}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="info-box">
+        <strong>Success probability:</strong> For most composite N, at least half of all
+        valid choices of a will yield an even period r with a^(r/2) ≢ −1 (mod N).
+        This means the expected number of restarts is ≤ 2 — a constant overhead that
+        does not affect the overall polynomial time complexity.
+      </div>
+
+      <StateTimeline stages={[
+        { stage: '① Quantum state', state: '|0000⟩_top ⊗ |0000⟩_bot', op: 'H^⊗4 on top register', note: 'both registers initialized to |0⟩ before the circuit runs' },
+        { stage: '② Next step', state: '(1/4) Σ_{x=0}^{15} |x⟩ ⊗ |0000⟩', note: 'Hadamards create uniform superposition of all 16 inputs; bottom still |0⟩' },
+      ]} />
     </div>
   )
 }
@@ -214,6 +322,13 @@ function Step2({ a, N }) {
           Period not found in 20 steps — try a different value of a.
         </div>
       )}
+
+      <StateTimeline stages={[
+        { stage: '① Initial', state: '|0000⟩ ⊗ |0000⟩', op: 'H^⊗4 on top register' , note: 'both registers in ground state' },
+        { stage: '② After H^⊗4', state: '(1/4) Σ_{x=0}^{15} |x⟩ ⊗ |0000⟩', op: 'Uₐ (modular exponentiation)', note: 'uniform superposition of all 16 inputs; bottom untouched' },
+        { stage: '③ After Uₐ', state: '(1/4) Σ_{x=0}^{15} |x⟩ ⊗ |aˣ mod N⟩', op: 'measure bottom register', note: 'entangled: each basis state |x⟩ is paired with f(x) = aˣ mod N' },
+        { stage: '④ After measure', state: '(1/√r) Σ_{k=0}^{r-1} |kr + j₀⟩', note: 'bottom collapsed to |f(j₀)⟩; top holds periodic superposition with period r' },
+      ]} />
     </div>
   )
 }
@@ -455,6 +570,13 @@ function Step3() {
         structure into sharp peaks at integer multiples of 2ⁿ/r — the
         continued-fractions algorithm then recovers r from a single measurement.
       </div>
+
+      <StateTimeline stages={[
+        { stage: '① Superposition', state: '(1/4) Σ_{x=0}^{15} |x⟩ ⊗ |0⟩', op: 'Uₐ', note: 'circuit checkpoint ①: top in equal superposition, bottom ready' },
+        { stage: '② After Uₐ', state: '(1/4) Σ_{x} |x⟩ ⊗ |aˣ mod N⟩', op: 'QFT† on top register', note: 'checkpoint ②: entangled state; periodic structure encoded in amplitudes' },
+        { stage: '③ After QFT†', state: 'peaks at |y⟩ where y ≈ k · 2ⁿ/r', op: 'measure top register', note: 'checkpoint ③: periodic pattern → frequency spikes; one QFT output dominates' },
+        { stage: '④ Measured', state: 'y  (classical integer, top register)', note: 'classical bits; continued-fractions on y/2ⁿ ≈ m/r reveals period r' },
+      ]} />
     </div>
   )
 }
@@ -529,6 +651,12 @@ function Step4({ a, N }) {
         we have (a^(r/2))² ≡ 1 (mod N), so (a^(r/2) − 1)(a^(r/2) + 1) ≡ 0 (mod N).
         This means N shares a factor with one of (a^(r/2) ± 1) — and gcd extracts it.
       </div>
+
+      <StateTimeline stages={[
+        { stage: '① Measured y', state: 'y  (classical integer)', op: 'continued-fractions on y/2ⁿ', note: 'output of QFT† measurement; y ≈ m·2ⁿ/r for some integer m' },
+        { stage: '② Period r', state: 'r  (smallest: aʳ ≡ 1 mod N)', op: 'gcd(a^(r/2) ± 1, N)', note: 'recovered from y/2ⁿ ≈ m/r; must be even and a^(r/2) ≢ −1 mod N' },
+        { stage: '③ Factors', state: 'p = gcd(a^(r/2)+1, N),  q = gcd(a^(r/2)−1, N)', note: 'classical result; N = p × q' },
+      ]} />
     </div>
   )
 }
